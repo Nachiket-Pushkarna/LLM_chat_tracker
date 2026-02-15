@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "LLM Chat Tracker",
+  "version": "1.0.0",
+  "description": "Track and manage your questions in ChatGPT conversations.",
+  "permissions": ["storage"],
+  "web_accessible_resources": [
+    {
+      "resources": ["style.css"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+
+  "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+      "js": ["src/content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "LLM Chat Tracker"
+  }
+}
