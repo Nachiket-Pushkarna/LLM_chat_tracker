@@ -24,10 +24,25 @@ const App = () => {
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [hoveredMessage, setHoveredMessage] =
     useState<HoveredMessageState | null>(null);
+  const [isDarkMode, setIsDarkMode] = useState(
+    document.documentElement.classList.contains("dark"),
+  );
 
   // ------------------------------
   // Handle Incoming Messages
   // ------------------------------
+  useEffect(() => {
+    // Watch for theme changes on <html> element
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.attributeName === "class") {
+          setIsDarkMode(document.documentElement.classList.contains("dark"));
+        }
+      });
+    });
+    observer.observe(document.documentElement, { attributes: true });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const handleNewMessage = (event: Event) => {
@@ -128,7 +143,12 @@ const App = () => {
           flex flex-col gap-3 transition-all duration-300 overflow-y-auto custom-scrollbar max-h-[80vh]
           ${
             isSidebarHovered
-              ? "bg-white p-3 rounded-xl shadow-2xl hover:border-gray-100 outline-none min-w-[60px]"
+              ? `p-3 rounded-xl shadow-2xl outline-none min-w-[60px]  
+                 ${
+                   isDarkMode
+                     ? "bg-gray-900 border-gray-700 hover:border-gray-600"
+                     : "bg-white border-transparent hover:border-gray-100"
+                 }`
               : "bg-transparent p-2 w-full items-end"
           }
         `}
@@ -169,7 +189,9 @@ const App = () => {
       {/* --- Preview component when we hover over the bar(Outside Scroll Container) --- */}
       {hoveredMessage && (
         <div
-          className="fixed w-[24rem] bg-white p-5 rounded-2xl shadow-xl border border-gray-100 z-[9999] animate-in fade-in slide-in-from-right-2 duration-150 origin-right text-left pointer-events-none"
+          className={`fixed w-[24rem] p-5 rounded-2xl shadow-xl border z-[9999] animate-in fade-in slide-in-from-right-2 duration-150 origin-right text-left pointer-events-none
+            ${isDarkMode ? "bg-[#033f7a]  text-white" : "bg-white  text-black"}
+          `}
           style={{
             top: hoveredMessage.top,
             right: hoveredMessage.right,
@@ -177,7 +199,7 @@ const App = () => {
           }}
         >
           {/* Main Text (Question Preview) */}
-          <p className="text-gray-800 text-sm font-medium leading-relaxed font-sans line-clamp-[8]">
+          <p className="text-black text-sm font-medium leading-relaxed font-sans line-clamp-[8]">
             {hoveredMessage.msg.text}
           </p>
         </div>

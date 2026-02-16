@@ -165,6 +165,40 @@ observer.observe(chatContainer, {
    URL CHANGE DETECTION (Chat Switching)
 -------------------------------------------------- */
 let lastUrl = location.href;
+
+// Helper: Scan for ANY user message (even if already processed)
+const rescanMessages = () => {
+  console.log("LLM Chat Tracker: Rescanning DOM for messages...");
+
+  // 1. Process NEW messages (no ID yet)
+  document
+    .querySelectorAll('[data-message-author-role="user"]')
+    .forEach((node) => {
+      if (!(node instanceof Element)) return;
+
+      // If it has an ID, it means content.tsx already tagged it.
+      // BUT React state might be empty after switch. So we must re-emit event.
+      if (node.hasAttribute("data-tracker-id")) {
+        const id = node.getAttribute("data-tracker-id") || "";
+        const text = node.textContent?.trim() || "";
+        if (id && text) {
+          window.dispatchEvent(
+            new CustomEvent(NEW_MESSAGE_EVENT, {
+              detail: {
+                id,
+                text,
+                timestamp: Date.now(),
+              },
+            }),
+          );
+        }
+      } else {
+        // New message found? Process it normally
+        processMessageNode(node);
+      }
+    });
+};
+
 new MutationObserver(() => {
   const url = location.href;
   if (url !== lastUrl) {
@@ -174,14 +208,10 @@ new MutationObserver(() => {
     // Clear React State
     window.dispatchEvent(new CustomEvent(CHAT_SWITCHED));
 
-    // Re-scan for existing messages (often needed after SPA navigation)
-    setTimeout(() => {
-      document
-        .querySelectorAll('[data-message-author-role="user"]')
-        .forEach((node) => {
-          if (node instanceof Element) processMessageNode(node);
-        });
-    }, 1000);
+    // Re-scan multiple times to catch delayed rendering / React hydration
+    setTimeout(rescanMessages, 500);
+    setTimeout(rescanMessages, 1500);
+    setTimeout(rescanMessages, 3000);
   }
 }).observe(document.body, { childList: true, subtree: true });
 
